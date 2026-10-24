@@ -69,6 +69,39 @@ static void write_csv_two_columns(
     }
 }
 
+// Save the final temperature field as a 2D CSV matrix
+static void write_temperature_grid_csv(
+    const std::string& filename,
+    const std::vector<double>& T,
+    std::size_t nx,
+    std::size_t ny)
+{
+    std::ofstream out(filename);
+
+    if (!out)
+    {
+        throw std::runtime_error(
+            "CSV write error: cannot open file: " + filename);
+    }
+
+    out << std::setprecision(17);
+
+    for (std::size_t j = 0; j < ny; ++j)
+    {
+        for (std::size_t i = 0; i < nx; ++i)
+        {
+            out << T[idx(i, j, nx)];
+
+            if (i < nx - 1)
+            {
+                out << ",";
+            }
+        }
+
+        out << "\n";
+    }
+}
+
 int main(int argc, char* argv[])
 {
     // ------------------------------------------------------------
@@ -345,6 +378,18 @@ int main(int argc, char* argv[])
     try
     {
         write_csv_two_columns(out_dir + "/heat2d_log.csv", "t", "T_center", time_log, center_T_log);
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << e.what() << "\n";
+    }
+
+    // ------------------------------------------------------------
+    // Save CSV log of final temperature grid
+    // ------------------------------------------------------------
+    try
+    {
+        write_temperature_grid_csv(out_dir + "/final_temperature.csv", T, nx, ny);
     }
     catch (const std::exception& e)
     {
