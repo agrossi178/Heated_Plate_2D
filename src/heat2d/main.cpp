@@ -18,7 +18,11 @@
 // ------------------------------------------------------------
 
 #define _USE_MATH_DEFINES
+#include <algorithm>
+#include <chrono>
+#include <iomanip>
 #include <cmath>
+#include <stdexcept>
 
 #include <filesystem>
 #include <fstream>
@@ -65,7 +69,7 @@ static void write_csv_two_columns(
     }
 }
 
-int main()
+int main(int argc, char* argv[])
 {
     // ------------------------------------------------------------
     // Output directory setup
@@ -84,9 +88,72 @@ int main()
     const double Lx = 1.0;
     const double Ly = 1.0;
 
-    // Grid resolution (increase for smoother but slower simulations)
-    const std::size_t nx = 81;
-    const std::size_t ny = 81;
+    // Default grid resolution
+    std::size_t nx = 81;
+    std::size_t ny = 81;
+
+    // Optional command-line arguments:
+    // heat2d.exe [nx ny] [--no-visual]
+
+    bool enable_visualisation = true;
+
+    try
+    {
+        int dimension_count = 0;
+
+        for (int arg = 1; arg < argc; ++arg)
+        {
+            const std::string argument = argv[arg];
+
+            if (argument == "--no-visual")
+            {
+                enable_visualisation = false;
+            }
+            else
+            {
+                if (dimension_count >= 2)
+                {
+                    throw std::invalid_argument("Too many grid dimensions");
+                }
+
+                std::size_t pos = 0;
+                if (argument.empty() || argument[0] == '-')
+                {
+                    throw std::invalid_argument("Invalid dimension");
+                }
+
+                unsigned long long value = std::stoull(argument, &pos);
+
+                if (pos != argument.size() || value < 3 || value > 10000)
+                {
+                    throw std::invalid_argument("Invalid dimension");
+                }
+
+                if (dimension_count == 0)
+                    nx = static_cast<std::size_t>(value);
+                else
+                    ny = static_cast<std::size_t>(value);
+
+                ++dimension_count;
+            }
+        }
+
+        if (dimension_count == 1)
+        {
+            throw std::invalid_argument("Both dimensions are required");
+        }
+    }
+    catch (const std::exception&)
+    {
+        std::cerr << "Usage: heat2d.exe [nx ny] [--no-visual]\n";
+        std::cerr << "Grid dimensions must be between 3 and 10000.\n";
+        return 1;
+    }
+
+    std::cout << "Grid: " << nx << " x " << ny << "\n";
+    std::cout << "Visualisation: "
+            << (enable_visualisation ? "Enabled" : "Disabled")
+            << "\n";
 
     const double dx = Lx / (nx - 1);
     const double dy = Ly / (ny - 1);
@@ -156,11 +223,17 @@ int main()
     // ------------------------------------------------------------
     double t = 0.0;
 
+    // Accumulated numerical computation time in seconds
+    double computation_time = 0.0;
+
     for (std::size_t step = 0; step < nsteps; ++step)
     {
         // Log center temperature
         time_log.push_back(t);
         center_T_log.push_back(T[idx(ic, jc, nx)]);
+
+        // Start timing the numerical solver
+        const auto start = std::chrono::steady_clock::now();
 
         // Update only the interior nodes (boundaries remain fixed)
         for (std::size_t j = 1; j < ny - 1; ++j)
@@ -195,10 +268,15 @@ int main()
         // Swap buffers for the next iteration
         std::swap(T, T_new);
 
+        const auto end = std::chrono::steady_clock::now();
+
+        computation_time +=
+            std::chrono::duration<double>(end - start).count();
+
         // --------------------------------------------------------
         // Save a heatmap snapshot occasionally
         // --------------------------------------------------------
-        if (step % snapshot_every == 0)
+        if (enable_visualisation && step % snapshot_every == 0)
         {
             // Convert flattened field to a 2D matrix for Matplot++ heatmap
             std::vector<std::vector<double>> M(ny, std::vector<double>(nx, 0.0));
@@ -231,7 +309,7 @@ int main()
     // ------------------------------------------------------------
     // Final plots: centerline temperature and center point vs time
     // ------------------------------------------------------------
-
+    if (enable_visualisation) {
     // Create x-axis values (physical coordinates) and centerline values
     std::vector<double> x(nx, 0.0);
     std::vector<double> centerline(nx, 0.0);
@@ -259,7 +337,7 @@ int main()
         matplot::xlabel("time (s)");
         matplot::ylabel("T(center)");
         fig->save(out_dir + "/center_point_vs_time.png");
-    }
+    }}
 
     // ------------------------------------------------------------
     // Save CSV log of center temperature
@@ -273,6 +351,17 @@ int main()
         std::cerr << e.what() << "\n";
     }
 
-    std::cout << "Heat2D finished. Results are in: " << out_dir << "\n";
+    std::cout << "\n========== Heat2D Benchmark ==========\n";
+    std::cout << "Grid dimensions: " << nx << " x " << ny << "\n";
+    std::cout << "Total grid cells: " << nx * ny << "\n";
+    std::cout << "Time steps: " << nsteps << "\n";
+    std::cout << "Time step size: " << dt << "\n";
+    std::cout << "Simulation end time: " << t_end << "\n";
+    std::cout << std::fixed << std::setprecision(6);
+    std::cout << "Computation time: "
+            << computation_time << " seconds\n";
+    std::cout << "======================================\n";
+    std::cout << "Heat2D finished. Results are in: "
+            << out_dir << "\n";
     return 0;
 }
