@@ -45,6 +45,27 @@ target_compile_options(project_warnings INTERFACE
 )
 
 # ------------------------------------------------------------
+# OpenMP Heat2D Implementation
+# ------------------------------------------------------------
+
+find_package(OpenMP REQUIRED)
+
+add_executable(heat2d_openmp
+    src/heat2d_openmp/main.cpp
+)
+
+target_link_libraries(heat2d_openmp
+    PRIVATE
+        matplot
+        project_warnings
+        OpenMP::OpenMP_CXX
+)
+
+target_compile_definitions(heat2d_openmp
+    PRIVATE TRACE_GNUPLOT_COMMANDS
+)
+
+# ------------------------------------------------------------
 # Executables
 # ------------------------------------------------------------
 add_executable(heat2d
