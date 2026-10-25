@@ -1,21 +1,46 @@
-// ------------------------------------------------------------
-// 2D Heat Equation (Heat Transfer by Conduction) in C++
-// ------------------------------------------------------------
-// PDE:
-//   ∂T/∂t = α ( ∂²T/∂x² + ∂²T/∂y² )
-//
-// Method:
-//   - 2D explicit finite-difference scheme (FTCS)
-//   - Dirichlet boundary conditions (fixed temperature on boundaries)
-//   - Snapshots saved as PNG heatmaps using Matplot++
-//   - Additional plots saved (center point vs time, final centerline)
-//
-// Output folder (relative to where you run the program):
-//   output/heat2d/
-//
-// Notes:
-//   - Matplot++ needs gnuplot installed and available in PATH at runtime.
-// ------------------------------------------------------------
+/*
+ * Heat2D - Sequential CPU Implementation
+ *
+ * DESCRIPTION:
+ * Sequential 2D heat diffusion simulation using the FTCS
+ * finite-difference method with fixed Dirichlet boundaries.
+ * Includes configurable grid sizes, execution timing, CSV
+ * output, and optional Matplot++ visualisation.
+ *
+ * HARDWARE / SOFTWARE REQUIREMENTS:
+ * - Windows 10/11, x64 CPU
+ * - C++17-compatible compiler (GCC)
+ * - MSYS2 UCRT64, CMake, and Ninja
+ * - Matplot++ and Gnuplot for visualisation
+ * - No NVIDIA GPU or CUDA Toolkit required
+ *
+ * BUILD (MSYS2 UCRT64 terminal, from project root):
+ * cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+ * cmake --build build --target heat2d -j 4
+ *
+ * RUN:
+ * ./build/bin/heat2d.exe [nx] [ny] --no-visual
+ *
+ * EXAMPLES:
+ * ./build/bin/heat2d.exe 30 30 --no-visual
+ * ./build/bin/heat2d.exe 200 200 --no-visual
+ * ./build/bin/heat2d.exe 600 600 --no-visual
+ *
+ * REALISTIC BENCHMARK DATASETS:
+ * 30x30, 100x100, 200x200, 400x400, 600x600, 800x800
+ *
+ * INPUT PARAMETERS:
+ * nx, ny       - Number of grid points along each axis
+ * --no-visual  - Disable visualisation for benchmarking
+ *
+ * BENCHMARK HARDWARE:
+ * Intel Core i7-13700H CPU, Dell XPS 15 9530
+ *
+ * NOTES:
+ * The sequential version provides the reference execution
+ * times and temperature values for parallel comparisons.
+ * Leaving --no-visual blank enables Matplot++ visualisation.
+ */
 
 #define _USE_MATH_DEFINES
 #include <algorithm>
