@@ -1,4 +1,5 @@
-Heat2D — Heat diffusion across a heated plate
+<h1 align="center" style="margin-bottom: 0.2em;">Heat2D — Heat diffusion across a heated plate</h1>
+
 What happens when one edge of a plate is held at 100 °C while the other three remain at 0 °C? Heat2D simulates how heat spreads from the left edge towards the centre of the plate and tracks how the temperature changes over time.
 
 The starting point for this project was the sequential C++17 solver from Mohammadijoo’s ODE_PDE_Solvers repository. For QUT’s CAB401 High Performance and Parallel Computing unit, I extended the solver with OpenMP and CUDA to investigate how grid size affects performance on the CPU and GPU.
